@@ -2,6 +2,7 @@
   "globalEnv": [
     "PORT",
     "WEB_ORIGIN",
+    "VERCEL",
     "SUPABASE_URL",
     "SUPABASE_PUBLISHABLE_KEY",
     "SUPABASE_SECRET_KEY",

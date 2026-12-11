@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { z } from 'zod';
 
 const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value);
@@ -39,10 +39,8 @@ export const envSchema = z
 
 export type Env = z.infer<typeof envSchema>;
 
-// Resolves from both src/ and dist/. Tests never read the development or
+// Resolves from the app root. Tests never read the development or
 // production file; e2e uses the separate test project in .env.test.
 const envFile = process.env.NODE_ENV === 'test' ? '.env.test' : '.env';
 
-export const envFilePath = fileURLToPath(
-  new URL(`../../${envFile}`, import.meta.url),
-);
+export const envFilePath = resolve(process.cwd(), envFile);
