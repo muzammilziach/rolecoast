@@ -41,34 +41,115 @@ export type Database = {
     Tables: {
       applications: {
         Row: {
+          applied_at: string | null
+          archived_at: string | null
           company: string
           created_at: string
+          currency: string
+          deadline_at: string | null
           id: string
+          job_description: string | null
           job_url: string | null
+          location: string | null
+          priority: Database["public"]["Enums"]["priority"] | null
+          salary_max: number | null
+          salary_min: number | null
+          search_vector: unknown
+          source: string | null
+          status: Database["public"]["Enums"]["application_status"]
           title: string
+          updated_at: string
+          user_id: string
+          work_mode: Database["public"]["Enums"]["work_mode"] | null
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string | null
+          archived_at?: string | null
+          company: string
+          created_at?: string
+          currency?: string
+          deadline_at?: string | null
+          id?: string
+          job_description?: string | null
+          job_url?: string | null
+          location?: string | null
+          priority?: Database["public"]["Enums"]["priority"] | null
+          salary_max?: number | null
+          salary_min?: number | null
+          search_vector?: never
+          source?: string | null
+          status?: Database["public"]["Enums"]["application_status"]
+          title: string
+          updated_at?: string
+          user_id?: string
+          work_mode?: Database["public"]["Enums"]["work_mode"] | null
+        }
+        Update: {
+          applied_at?: string | null
+          archived_at?: string | null
+          company?: string
+          created_at?: string
+          currency?: string
+          deadline_at?: string | null
+          id?: string
+          job_description?: string | null
+          job_url?: string | null
+          location?: string | null
+          priority?: Database["public"]["Enums"]["priority"] | null
+          salary_max?: number | null
+          salary_min?: number | null
+          search_vector?: never
+          source?: string | null
+          status?: Database["public"]["Enums"]["application_status"]
+          title?: string
+          updated_at?: string
+          user_id?: string
+          work_mode?: Database["public"]["Enums"]["work_mode"] | null
+        }
+        Relationships: []
+      }
+      status_events: {
+        Row: {
+          application_id: string
+          changed_at: string
+          created_at: string
+          from_status: Database["public"]["Enums"]["application_status"] | null
+          id: string
+          to_status: Database["public"]["Enums"]["application_status"]
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          company: string
+          application_id: string
+          changed_at?: string
           created_at?: string
+          from_status?: Database["public"]["Enums"]["application_status"] | null
           id?: string
-          job_url?: string | null
-          title: string
+          to_status: Database["public"]["Enums"]["application_status"]
           updated_at?: string
           user_id?: string
         }
         Update: {
-          company?: string
+          application_id?: string
+          changed_at?: string
           created_at?: string
+          from_status?: Database["public"]["Enums"]["application_status"] | null
           id?: string
-          job_url?: string | null
-          title?: string
+          to_status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "status_events_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -78,7 +159,21 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      application_status:
+        | "wishlist"
+        | "applied"
+        | "in_progress"
+        | "assessment"
+        | "first_interview"
+        | "second_interview"
+        | "last_interview"
+        | "offer"
+        | "selected"
+        | "rejected"
+        | "withdrawn"
+        | "no_response"
+      priority: "low" | "medium" | "high"
+      work_mode: "onsite" | "hybrid" | "remote"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -208,6 +303,23 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      application_status: [
+        "wishlist",
+        "applied",
+        "in_progress",
+        "assessment",
+        "first_interview",
+        "second_interview",
+        "last_interview",
+        "offer",
+        "selected",
+        "rejected",
+        "withdrawn",
+        "no_response",
+      ],
+      priority: ["low", "medium", "high"],
+      work_mode: ["onsite", "hybrid", "remote"],
+    },
   },
 } as const

@@ -6,6 +6,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { AuthGuard } from './common/guards/auth.guard.js';
 import { standardSchemaPipe } from './common/pipes/standard-schema.pipe.js';
 import { envFilePath, envSchema } from './config/env.js';
+import { ApplicationsModule } from './modules/applications/applications.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
@@ -19,6 +20,7 @@ import { HealthModule } from './modules/health/health.module.js';
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     AuthModule,
+    ApplicationsModule,
     HealthModule,
   ],
   providers: [

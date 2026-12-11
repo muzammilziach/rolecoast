@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -11,13 +11,17 @@ const productionRefPath = fileURLToPath(
 const cliPath = fileURLToPath(
   new URL('../node_modules/supabase/dist/supabase.js', import.meta.url),
 );
+const typesPath = fileURLToPath(
+  new URL('../apps/api/src/database/database.types.ts', import.meta.url),
+);
 
-const usage = 'Usage: node scripts/test-db.mjs <status|push> [--dry-run]';
+const usage =
+  'Usage: node scripts/test-db.mjs <status|push|types> [--dry-run]';
 const [command = 'push', ...flags] = process.argv.slice(2);
 
-if (!['status', 'push'].includes(command)) fail(usage);
+if (!['status', 'push', 'types'].includes(command)) fail(usage);
 if (flags.some((flag) => flag !== '--dry-run')) fail(usage);
-if (command === 'status' && flags.length) fail(usage);
+if ((command === 'status' || command === 'types') && flags.length) fail(usage);
 
 if (!existsSync(envPath)) {
   fail('apps/api/.env.test is missing. Copy apps/api/.env.test.example and fill it in.');
@@ -86,6 +90,26 @@ if (existsSync(productionRefPath)) {
 }
 
 console.log(`Test DB target: project ${dbRef} via ${dbHost}.`);
+
+if (command === 'types') {
+  const result = spawnSync(
+    process.execPath,
+    [cliPath, 'gen', 'types', 'typescript', `--remote=${dbUrl}`],
+    { cwd: root, encoding: 'utf8' },
+  );
+
+  if (result.error) {
+    fail(`Could not run the Supabase CLI: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    process.stderr.write(result.stderr ?? '');
+    process.exit(result.status ?? 1);
+  }
+
+  writeFileSync(typesPath, result.stdout);
+  console.log(`Wrote ${typesPath}`);
+  process.exit(0);
+}
 
 const args =
   command === 'status'

@@ -56,3 +56,15 @@ export function publicWebEnv(): Record<string, string> {
     NEXT_PUBLIC_API_URL: "http://localhost:3001/api/v1",
   };
 }
+
+export function apiServerEnv(webOrigin: string): Record<string, string> {
+  const { url, publishableKey } = loadTestProject();
+
+  return {
+    NODE_ENV: "test",
+    PORT: "3001",
+    WEB_ORIGIN: webOrigin,
+    SUPABASE_URL: url,
+    SUPABASE_PUBLISHABLE_KEY: publishableKey,
+  };
+}

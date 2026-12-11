@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { publicWebEnv } from "./e2e/test-project";
+import { apiServerEnv, publicWebEnv } from "./e2e/test-project";
 
 const inheritedEnv = Object.fromEntries(
   Object.entries(process.env).filter(
@@ -15,6 +15,10 @@ delete webServerEnv.SUPABASE_TEST_DB_URL;
 
 const port = process.env.PLAYWRIGHT_PORT ?? "3000";
 const baseURL = `http://localhost:${port}`;
+const apiServerEnvVars = { ...inheritedEnv, ...apiServerEnv(baseURL) };
+
+delete apiServerEnvVars.SUPABASE_SECRET_KEY;
+delete apiServerEnvVars.SUPABASE_TEST_DB_URL;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -28,12 +32,23 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "npm run dev",
-    url: baseURL,
-    // Never reuse a dev server that may be using production .env.local.
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: { ...webServerEnv, PORT: port },
-  },
+  webServer: [
+    {
+      command: "npm run build -w @rolecoast/contracts && npm run dev -w api",
+      cwd: "../..",
+      url: "http://localhost:3001/api/v1/health",
+      // Never reuse a dev server that may be using production env.
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: apiServerEnvVars,
+    },
+    {
+      command: "npm run dev",
+      url: baseURL,
+      // Never reuse a dev server that may be using production .env.local.
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: { ...webServerEnv, PORT: port },
+    },
+  ],
 });
