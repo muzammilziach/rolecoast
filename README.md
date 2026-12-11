@@ -34,7 +34,7 @@ Requires Node 24, npm 11 and a Supabase project.
 1. Run `npm install`.
 2. Copy each `.env.example` in `apps/web` (to `.env.local`) and `apps/api` (to `.env`), then add your Supabase values.
 3. Run `npx supabase login` and `npx supabase link --project-ref <ref>`.
-4. Run `npx supabase db push`.
+4. Run `npx supabase db push --remote`.
 5. In Supabase, set the Site URL to `http://localhost:3000` and allow `http://localhost:3000/auth/confirm`.
 6. Run `npm run dev`.
 
