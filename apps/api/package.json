@@ -7,8 +7,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "build:vercel": "VERCEL=1 node scripts/build.mjs",
+    "build": "nest build && node scripts/postbuild.mjs",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
