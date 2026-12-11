@@ -1,0 +1,23 @@
+{
+  "name": "rolecoast",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:status:test": "node scripts/test-db.mjs status",
+    "db:push:test": "node scripts/test-db.mjs push",
+    "db:push:test:dry": "node scripts/test-db.mjs push --dry-run"
+  },
+  "packageManager": "npm@11.21.3",
+  "devDependencies": {
+    "supabase": "^3.5.0",
+    "turbo": "^2.11.14"
+  }
+}

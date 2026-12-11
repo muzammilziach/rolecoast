@@ -1,0 +1,28 @@
+node_modules
+dist
+.next
+.turbo
+coverage
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+!.env.test.example
+supabase/.temp/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Logs
+*.log
+
+# Secret material
+*.pem
+*.key
+*.p12
+*.jks
+signing_keys.json
+credentials.json
