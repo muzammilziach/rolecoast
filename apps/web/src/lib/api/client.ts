@@ -23,11 +23,12 @@ export interface ApiClient {
   deleteApplication(id: string): Promise<void>;
 }
 
-export function createApiClient(token: string): ApiClient {
+export function createApiClient(token: string, baseUrl: string): ApiClient {
   return {
     listApplications(query) {
       return apiRequest({
         token,
+        baseUrl,
         path: "/applications",
         schema: applicationListResponseSchema,
         query: {
@@ -42,6 +43,7 @@ export function createApiClient(token: string): ApiClient {
       try {
         return await apiRequest({
           token,
+          baseUrl,
           path: `/applications/${id}`,
           schema: applicationSchema,
         });
@@ -56,6 +58,7 @@ export function createApiClient(token: string): ApiClient {
     createApplication(input) {
       return apiRequest({
         token,
+        baseUrl,
         path: "/applications",
         method: "POST",
         body: input,
@@ -66,6 +69,7 @@ export function createApiClient(token: string): ApiClient {
     updateApplication(id, input) {
       return apiRequest({
         token,
+        baseUrl,
         path: `/applications/${id}`,
         method: "PATCH",
         body: input,
@@ -76,6 +80,7 @@ export function createApiClient(token: string): ApiClient {
     deleteApplication(id) {
       return apiRequestVoid({
         token,
+        baseUrl,
         path: `/applications/${id}`,
         method: "DELETE",
       });

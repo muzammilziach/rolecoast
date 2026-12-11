@@ -1,3 +1,4 @@
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ApiClientError } from "./errors";
@@ -7,14 +8,12 @@ const schema = z.object({ ok: z.boolean() });
 const fetchMock = vi.fn();
 
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_API_URL = "http://localhost:3001/api/v1";
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete process.env.NEXT_PUBLIC_API_URL;
 });
 
 describe("apiRequest", () => {
@@ -25,6 +24,7 @@ describe("apiRequest", () => {
 
     const result = await apiRequest({
       token: "token-1",
+      baseUrl: "http://localhost:3001/api/v1",
       path: "/applications",
       schema,
       query: { page: 1, sort: "updated_desc", empty: "", missing: undefined },
@@ -50,6 +50,7 @@ describe("apiRequest", () => {
 
     await apiRequest({
       token: "token-1",
+      baseUrl: "http://localhost:3001/api/v1",
       path: "/applications",
       method: "POST",
       body: { company: "Acme" },
@@ -79,6 +80,7 @@ describe("apiRequest", () => {
 
     const error = await apiRequest({
       token: "token-1",
+      baseUrl: "http://localhost:3001/api/v1",
       path: "/applications",
       schema,
     }).catch((caught: unknown) => caught);
@@ -97,9 +99,28 @@ describe("apiRequest", () => {
     await expect(
       apiRequestVoid({
         token: "token-1",
+        baseUrl: "http://localhost:3001/api/v1",
         path: "/applications/1",
         method: "DELETE",
       }),
     ).resolves.toBeUndefined();
+  });
+
+  it("resolves a relative base against the browser origin", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+
+    await apiRequest({
+      token: "token-1",
+      baseUrl: "/api/v1",
+      path: "/applications",
+      schema,
+    });
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe(
+      "http://localhost:3000/api/v1/applications",
+    );
   });
 });

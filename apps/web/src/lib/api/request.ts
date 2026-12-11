@@ -1,12 +1,12 @@
 import { apiErrorSchema } from "@rolecoast/contracts";
 import type { ZodType } from "zod";
-import { getApiBaseUrl } from "./config";
 import { ApiClientError } from "./errors";
 
 export type QueryValue = string | number | boolean | undefined;
 
 interface BaseRequestOptions {
   token: string;
+  baseUrl: string;
   path: string;
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   query?: Record<string, QueryValue>;
@@ -17,8 +17,20 @@ interface ApiRequestOptions<T> extends BaseRequestOptions {
   schema: ZodType<T>;
 }
 
+function requestUrl(baseUrl: string, path: string): URL {
+  const absolute = `${baseUrl}${path}`;
+
+  if (/^https?:\/\//i.test(absolute)) return new URL(absolute);
+
+  if (typeof window === "undefined") {
+    throw new Error("The API base URL must be absolute on the server.");
+  }
+
+  return new URL(absolute, window.location.origin);
+}
+
 async function send(options: BaseRequestOptions): Promise<Response> {
-  const url = new URL(`${getApiBaseUrl()}${options.path}`);
+  const url = requestUrl(options.baseUrl, options.path);
 
   for (const [key, value] of Object.entries(options.query ?? {})) {
     if (value === undefined || value === "") continue;
