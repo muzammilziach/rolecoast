@@ -64,6 +64,7 @@ export function createApiClient(token: string, baseUrl: string): ApiClient {
     listBoardApplications() {
       return apiRequest({
         token,
+        baseUrl,
         path: "/applications/board",
         schema: applicationBoardResponseSchema,
       });
@@ -72,6 +73,7 @@ export function createApiClient(token: string, baseUrl: string): ApiClient {
     getApplicationTimeline(id) {
       return apiRequest({
         token,
+        baseUrl,
         path: `/applications/${id}/timeline`,
         schema: statusTimelineResponseSchema,
       });
