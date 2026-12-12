@@ -81,7 +81,10 @@ test("creates an application and opens its detail page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Acme" })).toBeVisible();
   await expect(page.getByText("Engineer")).toBeVisible();
   await expect(
-    page.locator('[data-slot="badge"]').filter({ hasText: "Wishlist" }),
+    page
+      .locator('[data-slot="badge"]')
+      .filter({ hasText: "Wishlist" })
+      .first(),
   ).toBeVisible();
 });
 
@@ -104,14 +107,52 @@ test("edits the status to Applied", async ({ page }) => {
   await page.getByRole("link", { name: "Edit" }).click();
 
   await expect(page.getByLabel("Company")).toHaveValue("Acme");
-  await page.getByLabel("Status").selectOption("applied");
+  await page.getByLabel("Status", { exact: true }).selectOption("applied");
   await page.getByRole("button", { name: "Save changes" }).click();
 
   await expect(page).toHaveURL(
     new RegExp(`/applications/${applicationId}$`),
   );
   await expect(
-    page.locator('[data-slot="badge"]').filter({ hasText: "Applied" }),
+    page
+      .locator('[data-slot="badge"]')
+      .filter({ hasText: "Applied" })
+      .first(),
+  ).toBeVisible();
+});
+
+test("changes status on the board and shows it in the timeline", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/board");
+
+  await expect(page.getByRole("heading", { name: "Board" })).toBeVisible();
+
+  const appliedColumn = page.getByRole("region", { name: "Applied" });
+  await expect(
+    appliedColumn.getByRole("link", { name: "Acme" }),
+  ).toBeVisible();
+
+  await page.getByLabel("Status for Acme").selectOption("assessment");
+
+  const assessmentColumn = page.getByRole("region", {
+    name: "Assessment",
+  });
+  await expect(
+    assessmentColumn.getByRole("link", { name: "Acme" }),
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page
+      .getByRole("region", { name: "Assessment" })
+      .getByRole("link", { name: "Acme" }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Acme" }).click();
+  await expect(
+    page.getByText("Changed from Applied to Assessment"),
   ).toBeVisible();
 });
 

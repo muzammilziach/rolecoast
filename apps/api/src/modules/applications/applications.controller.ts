@@ -22,15 +22,19 @@ import {
 } from '@nestjs/swagger';
 import {
   apiErrorSchema,
+  applicationBoardResponseSchema,
   applicationListQuerySchema,
   applicationListResponseSchema,
   applicationSchema,
   createApplicationSchema,
+  statusTimelineResponseSchema,
   updateApplicationSchema,
   type Application,
+  type ApplicationBoardResponse,
   type ApplicationListQuery,
   type ApplicationListResponse,
   type CreateApplication,
+  type StatusTimelineResponse,
   type UpdateApplication,
 } from '@rolecoast/contracts';
 import { z } from 'zod';
@@ -70,6 +74,16 @@ export class ApplicationsController {
     return this.applications.create(user.id, accessToken, input);
   }
 
+  @Get('board')
+  @ApiOkResponse({ standardSchema: applicationBoardResponseSchema })
+  @ApiUnauthorizedResponse({ standardSchema: apiErrorSchema })
+  board(
+    @CurrentUser() user: AuthenticatedUser,
+    @AccessToken() accessToken: string,
+  ): Promise<ApplicationBoardResponse> {
+    return this.applications.board(user.id, accessToken);
+  }
+
   @Get(':id')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ standardSchema: applicationSchema })
@@ -81,6 +95,19 @@ export class ApplicationsController {
     @Param('id', { schema: idSchema }) id: string,
   ): Promise<Application> {
     return this.applications.get(user.id, accessToken, id);
+  }
+
+  @Get(':id/timeline')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ standardSchema: statusTimelineResponseSchema })
+  @ApiNotFoundResponse({ standardSchema: apiErrorSchema })
+  @ApiUnauthorizedResponse({ standardSchema: apiErrorSchema })
+  timeline(
+    @CurrentUser() user: AuthenticatedUser,
+    @AccessToken() accessToken: string,
+    @Param('id', { schema: idSchema }) id: string,
+  ): Promise<StatusTimelineResponse> {
+    return this.applications.timeline(user.id, accessToken, id);
   }
 
   @Patch(':id')

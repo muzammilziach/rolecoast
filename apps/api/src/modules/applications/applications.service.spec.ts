@@ -1,9 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import type {
   Application,
+  ApplicationBoardResponse,
   ApplicationListQuery,
   ApplicationListResponse,
   CreateApplication,
+  StatusTimelineResponse,
   UpdateApplication,
 } from '@rolecoast/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -40,6 +42,8 @@ const query: ApplicationListQuery = {
 function setup() {
   const repository = {
     list: vi.fn(),
+    board: vi.fn(),
+    timeline: vi.fn(),
     findById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -67,6 +71,54 @@ describe('ApplicationsService', () => {
       response,
     );
     expect(repository.list).toHaveBeenCalledWith('user-1', 'token-1', query);
+  });
+
+  it('delegates board to the repository', async () => {
+    const { repository, service } = setup();
+    const response: ApplicationBoardResponse = {
+      items: [],
+      total: 0,
+      truncated: false,
+    };
+    repository.board.mockResolvedValue(response);
+
+    await expect(service.board('user-1', 'token-1')).resolves.toBe(response);
+    expect(repository.board).toHaveBeenCalledWith('user-1', 'token-1');
+  });
+
+  it('delegates timeline after confirming the application exists', async () => {
+    const { repository, service } = setup();
+    const timeline: StatusTimelineResponse = {
+      items: [
+        {
+          id: '33333333-3333-4333-8333-333333333333',
+          fromStatus: null,
+          toStatus: 'wishlist',
+          changedAt: '2026-12-11T00:00:00.000Z',
+        },
+      ],
+    };
+    repository.findById.mockResolvedValue(application);
+    repository.timeline.mockResolvedValue(timeline);
+
+    await expect(
+      service.timeline('user-1', 'token-1', application.id),
+    ).resolves.toBe(timeline);
+    expect(repository.timeline).toHaveBeenCalledWith(
+      'user-1',
+      'token-1',
+      application.id,
+    );
+  });
+
+  it('returns 404 for the timeline of a missing application', async () => {
+    const { repository, service } = setup();
+    repository.findById.mockResolvedValue(null);
+
+    await expect(
+      service.timeline('user-1', 'token-1', application.id),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(repository.timeline).not.toHaveBeenCalled();
   });
 
   it('returns an application by id', async () => {

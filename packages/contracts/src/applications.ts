@@ -179,3 +179,27 @@ export const applicationListResponseSchema = z.object({
 export type ApplicationListResponse = z.infer<
   typeof applicationListResponseSchema
 >;
+
+export const applicationBoardResponseSchema = z.object({
+  items: z.array(applicationListItemSchema),
+  total: z.number().int().nonnegative(),
+  truncated: z.boolean(),
+});
+export type ApplicationBoardResponse = z.infer<
+  typeof applicationBoardResponseSchema
+>;
+
+export const statusEventSchema = z.object({
+  id: z.uuid(),
+  fromStatus: applicationStatusSchema.nullable(),
+  toStatus: applicationStatusSchema,
+  changedAt: timestamp,
+});
+export type StatusEvent = z.infer<typeof statusEventSchema>;
+
+export const statusTimelineResponseSchema = z.object({
+  items: z.array(statusEventSchema),
+});
+export type StatusTimelineResponse = z.infer<
+  typeof statusTimelineResponseSchema
+>;

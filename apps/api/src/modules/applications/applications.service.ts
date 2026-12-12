@@ -1,9 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type {
   Application,
+  ApplicationBoardResponse,
   ApplicationListQuery,
   ApplicationListResponse,
   CreateApplication,
+  StatusTimelineResponse,
   UpdateApplication,
 } from '@rolecoast/contracts';
 import { ApplicationsRepository } from './applications.repository.js';
@@ -18,6 +20,13 @@ export class ApplicationsService {
     query: ApplicationListQuery,
   ): Promise<ApplicationListResponse> {
     return this.applications.list(userId, accessToken, query);
+  }
+
+  board(
+    userId: string,
+    accessToken: string,
+  ): Promise<ApplicationBoardResponse> {
+    return this.applications.board(userId, accessToken);
   }
 
   async get(
@@ -44,6 +53,24 @@ export class ApplicationsService {
     input: CreateApplication,
   ): Promise<Application> {
     return this.applications.create(userId, accessToken, input);
+  }
+
+  async timeline(
+    userId: string,
+    accessToken: string,
+    id: string,
+  ): Promise<StatusTimelineResponse> {
+    const application = await this.applications.findById(
+      userId,
+      accessToken,
+      id,
+    );
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    return this.applications.timeline(userId, accessToken, id);
   }
 
   async update(

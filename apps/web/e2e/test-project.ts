@@ -8,6 +8,7 @@ const productionRefPath = path.resolve(
   __dirname,
   "../../../supabase/.temp/project-ref",
 );
+const apiPort = process.env.E2E_API_PORT ?? "3001";
 
 export interface TestProject {
   url: string;
@@ -53,7 +54,7 @@ export function publicWebEnv(): Record<string, string> {
   return {
     NEXT_PUBLIC_SUPABASE_URL: url,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
-    NEXT_PUBLIC_API_URL: "http://localhost:3001/api/v1",
+    NEXT_PUBLIC_API_URL: `http://localhost:${apiPort}/api/v1`,
   };
 }
 
@@ -62,7 +63,7 @@ export function apiServerEnv(webOrigin: string): Record<string, string> {
 
   return {
     NODE_ENV: "test",
-    PORT: "3001",
+    PORT: apiPort,
     WEB_ORIGIN: webOrigin,
     SUPABASE_URL: url,
     SUPABASE_PUBLISHABLE_KEY: publishableKey,

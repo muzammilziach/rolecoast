@@ -7,6 +7,7 @@ import { z } from "zod";
 import { buttonVariants } from "@/components/ui/button";
 import { DeleteApplicationButton } from "@/features/applications/components/delete-application-button";
 import { StatusBadge } from "@/features/applications/components/status-badge";
+import { StatusTimeline } from "@/features/applications/components/status-timeline";
 import {
   formatDate,
   formatSalary,
@@ -37,6 +38,8 @@ export default async function ApplicationPage({
   const application = await api.getApplication(id);
 
   if (!application) notFound();
+
+  const timeline = await api.getApplicationTimeline(id);
 
   return (
     <section className="mx-auto max-w-3xl space-y-6">
@@ -110,6 +113,11 @@ export default async function ApplicationPage({
         <Field label="Created">{formatDate(application.createdAt)}</Field>
         <Field label="Updated">{formatDate(application.updatedAt)}</Field>
       </dl>
+
+      <div className="space-y-3">
+        <h2 className="text-lg font-semibold tracking-tight">Timeline</h2>
+        <StatusTimeline events={timeline.items} />
+      </div>
 
       <div className="space-y-2">
         <h2 className="text-lg font-semibold tracking-tight">

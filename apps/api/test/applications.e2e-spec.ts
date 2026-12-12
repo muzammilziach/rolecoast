@@ -3,8 +3,10 @@ import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import {
   apiErrorSchema,
+  applicationBoardResponseSchema,
   applicationListResponseSchema,
   applicationSchema,
+  statusTimelineResponseSchema,
 } from '@rolecoast/contracts';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import request from 'supertest';
@@ -106,6 +108,12 @@ describe('Applications (e2e)', () => {
 
   it('requires a token', async () => {
     await server().get('/api/v1/applications').expect(401);
+    await server().get('/api/v1/applications/board').expect(401);
+    await server()
+      .get(
+        '/api/v1/applications/11111111-1111-4111-8111-111111111111/timeline',
+      )
+      .expect(401);
     await server()
       .post('/api/v1/applications')
       .send({ company: 'Acme', title: 'Engineer' })
@@ -131,6 +139,9 @@ describe('Applications (e2e)', () => {
 
     await asA().get('/api/v1/applications?pageSize=101').expect(400);
     await asA().get('/api/v1/applications/not-a-uuid').expect(400);
+    await asA()
+      .get('/api/v1/applications/not-a-uuid/timeline')
+      .expect(400);
   });
 
   it('creates an application with database defaults', async () => {
@@ -231,6 +242,26 @@ describe('Applications (e2e)', () => {
     expect(afterSameStatus.data).toHaveLength(2);
   });
 
+  it('returns the status timeline oldest first', async () => {
+    const response = await asA()
+      .get(`/api/v1/applications/${createdId}/timeline`)
+      .expect(200);
+
+    const timeline = statusTimelineResponseSchema.parse(response.body);
+    expect(timeline.items).toHaveLength(2);
+    expect(timeline.items[0]).toMatchObject({
+      fromStatus: null,
+      toStatus: 'wishlist',
+    });
+    expect(timeline.items[1]).toMatchObject({
+      fromStatus: 'wishlist',
+      toStatus: 'applied',
+    });
+    expect(Date.parse(timeline.items[0].changedAt)).toBeLessThanOrEqual(
+      Date.parse(timeline.items[1].changedAt),
+    );
+  });
+
   it('paginates and sorts the list', async () => {
     for (const company of ['Beta Corp', 'Gamma Inc']) {
       await asA()
@@ -254,11 +285,59 @@ describe('Applications (e2e)', () => {
     expect(applicationListResponseSchema.parse(secondPage.body).items).toHaveLength(2);
   });
 
+  it('returns every active application for the board', async () => {
+    const response = await asA()
+      .get('/api/v1/applications/board')
+      .expect(200);
+
+    const board = applicationBoardResponseSchema.parse(response.body);
+    expect(board.items.length).toBeGreaterThanOrEqual(4);
+    expect(board.total).toBeGreaterThanOrEqual(board.items.length);
+    expect(board.truncated).toBe(false);
+    expect(board.items.map((item) => item.id)).toContain(createdId);
+    expect(board.items[0]).not.toHaveProperty('jobDescription');
+
+    const archived = await asA()
+      .post('/api/v1/applications')
+      .send({ company: 'Archived Co', title: 'Engineer' })
+      .expect(201);
+    const archivedId = applicationSchema.parse(archived.body).id;
+
+    const update = await userA.client
+      .from('applications')
+      .update({ archived_at: new Date().toISOString() })
+      .eq('id', archivedId);
+    expect(update.error).toBeNull();
+
+    const afterArchive = await asA()
+      .get('/api/v1/applications/board')
+      .expect(200);
+    const archivedBoard = applicationBoardResponseSchema.parse(
+      afterArchive.body,
+    );
+    expect(archivedBoard.items.map((item) => item.id)).not.toContain(
+      archivedId,
+    );
+    expect(archivedBoard.total).toBe(archivedBoard.items.length);
+    expect(archivedBoard.truncated).toBe(false);
+
+    const otherUser = await asB()
+      .get('/api/v1/applications/board')
+      .expect(200);
+    const otherBoard = applicationBoardResponseSchema.parse(otherUser.body);
+    expect(otherBoard.items).toEqual([]);
+    expect(otherBoard.total).toBe(0);
+    expect(otherBoard.truncated).toBe(false);
+  });
+
   it('isolates users', async () => {
     const list = await asB().get('/api/v1/applications').expect(200);
     expect(applicationListResponseSchema.parse(list.body).total).toBe(0);
 
     await asB().get(`/api/v1/applications/${createdId}`).expect(404);
+    await asB()
+      .get(`/api/v1/applications/${createdId}/timeline`)
+      .expect(404);
     await asB()
       .patch(`/api/v1/applications/${createdId}`)
       .send({ title: 'Hijacked' })
@@ -274,6 +353,9 @@ describe('Applications (e2e)', () => {
   it('returns 404 for unknown applications', async () => {
     const unknownId = '22222222-2222-4222-8222-222222222222';
     await asA().get(`/api/v1/applications/${unknownId}`).expect(404);
+    await asA()
+      .get(`/api/v1/applications/${unknownId}/timeline`)
+      .expect(404);
     await asA()
       .patch(`/api/v1/applications/${unknownId}`)
       .send({ title: 'Missing' })
@@ -295,6 +377,12 @@ describe('Applications (e2e)', () => {
   it('documents the application routes in OpenAPI', async () => {
     const response = await server().get('/api/docs-json').expect(200);
     expect(response.body.paths['/api/v1/applications']).toBeDefined();
+    expect(
+      response.body.paths['/api/v1/applications/board'],
+    ).toBeDefined();
+    expect(
+      response.body.paths['/api/v1/applications/{id}/timeline'],
+    ).toBeDefined();
     expect(
       response.body.paths['/api/v1/applications/{id}'],
     ).toBeDefined();

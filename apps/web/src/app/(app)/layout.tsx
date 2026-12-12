@@ -34,6 +34,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               >
                 Applications
               </Link>
+              <Link
+                href="/board"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Board
+              </Link>
             </nav>
           </div>
           <div className="flex items-center gap-3">

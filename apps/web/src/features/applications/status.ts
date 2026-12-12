@@ -65,6 +65,16 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
+const dateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+  timeZoneName: "short",
+});
+
 export function formatDate(value: string | null): string {
   if (!value) return "—";
 
@@ -73,6 +83,14 @@ export function formatDate(value: string | null): string {
   );
 
   return Number.isNaN(date.getTime()) ? "—" : dateFormatter.format(date);
+}
+
+export function formatDateTime(value: string): string {
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : dateTimeFormatter.format(date);
 }
 
 export function formatSalary(

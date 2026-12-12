@@ -1,16 +1,20 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
 import type {
   Application,
+  ApplicationBoardResponse,
   ApplicationListItem,
   ApplicationListQuery,
   ApplicationListResponse,
   ApplicationSort,
   CreateApplication,
+  StatusEvent,
+  StatusTimelineResponse,
   UpdateApplication,
 } from '@rolecoast/contracts';
 import type { PostgrestError } from '@supabase/supabase-js';
@@ -20,11 +24,20 @@ import { SupabaseClientFactory } from '../../database/supabase-client.factory.js
 type ApplicationRow = Database['public']['Tables']['applications']['Row'];
 type ApplicationInsert = Database['public']['Tables']['applications']['Insert'];
 type ApplicationUpdate = Database['public']['Tables']['applications']['Update'];
+type ApplicationSummaryRow = Omit<ApplicationRow, 'job_description'>;
+type StatusEventRow = Database['public']['Tables']['status_events']['Row'];
+type StatusEventTimelineRow = Pick<
+  StatusEventRow,
+  'id' | 'from_status' | 'to_status' | 'changed_at'
+>;
+
+const SUMMARY_COLUMNS =
+  'id, company, title, job_url, location, work_mode, source, status, priority, salary_min, salary_max, currency, applied_at, deadline_at, archived_at, created_at, updated_at';
+
+const BOARD_LIMIT = 500;
 
 const DETAIL_COLUMNS =
   'id, company, title, job_url, job_description, location, work_mode, source, status, priority, salary_min, salary_max, currency, applied_at, deadline_at, archived_at, created_at, updated_at';
-const SUMMARY_COLUMNS =
-  'id, company, title, job_url, location, work_mode, source, status, priority, salary_min, salary_max, currency, applied_at, deadline_at, archived_at, created_at, updated_at';
 
 interface SortOrder {
   column: keyof ApplicationRow;
@@ -96,7 +109,7 @@ export class ApplicationsRepository {
 
     this.throwIfError(error);
 
-    const rows = (data ?? []) as unknown as ApplicationRow[];
+    const rows = (data ?? []) as unknown as ApplicationSummaryRow[];
 
     return {
       items: rows.map((row) => this.toListItem(row)),
@@ -104,6 +117,52 @@ export class ApplicationsRepository {
       pageSize: query.pageSize,
       total: count ?? 0,
     };
+  }
+
+  async board(
+    userId: string,
+    accessToken: string,
+  ): Promise<ApplicationBoardResponse> {
+    const client = this.clients.forUser(accessToken);
+    const { data, count, error } = await client
+      .from('applications')
+      .select(SUMMARY_COLUMNS, { count: 'exact' })
+      .eq('user_id', userId)
+      .is('archived_at', null)
+      .order('updated_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(BOARD_LIMIT);
+
+    this.throwIfError(error);
+
+    const rows = (data ?? []) as unknown as ApplicationSummaryRow[];
+
+    return {
+      items: rows.map((row) => this.toListItem(row)),
+      total: count ?? 0,
+      truncated: (count ?? 0) > rows.length,
+    };
+  }
+
+  async timeline(
+    userId: string,
+    accessToken: string,
+    applicationId: string,
+  ): Promise<StatusTimelineResponse> {
+    const client = this.clients.forUser(accessToken);
+    const { data, error } = await client
+      .from('status_events')
+      .select('id, from_status, to_status, changed_at')
+      .eq('user_id', userId)
+      .eq('application_id', applicationId)
+      .order('changed_at', { ascending: true })
+      .order('id', { ascending: true });
+
+    this.throwIfError(error);
+
+    const rows = (data ?? []) as unknown as StatusEventTimelineRow[];
+
+    return { items: rows.map((row) => this.toStatusEvent(row)) };
   }
 
   async findById(
@@ -226,10 +285,23 @@ export class ApplicationsRepository {
       throw new BadRequestException('The application data is invalid.');
     }
 
+    if (error.code === '23505') {
+      throw new ConflictException('That record already exists.');
+    }
+
     this.logger.error(`Application database error: ${error.code ?? 'unknown'}`);
     throw new InternalServerErrorException(
       'Application data could not be processed.',
     );
+  }
+
+  private toStatusEvent(row: StatusEventTimelineRow): StatusEvent {
+    return {
+      id: row.id,
+      fromStatus: row.from_status,
+      toStatus: row.to_status,
+      changedAt: toIso(row.changed_at),
+    };
   }
 
   private toApplication(row: ApplicationRow): Application {
@@ -255,7 +327,7 @@ export class ApplicationsRepository {
     };
   }
 
-  private toListItem(row: ApplicationRow): ApplicationListItem {
+  private toListItem(row: ApplicationSummaryRow): ApplicationListItem {
     return {
       id: row.id,
       company: row.company,

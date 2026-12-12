@@ -3,7 +3,7 @@ import { safeNextPath } from "@/lib/safe-redirect";
 import { updateSession } from "@/lib/supabase/proxy";
 
 const AUTH_PAGES = new Set(["/login", "/signup", "/reset"]);
-const PROTECTED_PREFIXES = ["/dashboard", "/applications"];
+const PROTECTED_PREFIXES = ["/dashboard", "/applications", "/board"];
 
 export async function proxy(request: NextRequest) {
   const { response, claims } = await updateSession(request);

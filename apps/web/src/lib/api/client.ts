@@ -1,10 +1,14 @@
 import {
+  applicationBoardResponseSchema,
   applicationListResponseSchema,
   applicationSchema,
+  statusTimelineResponseSchema,
   type Application,
+  type ApplicationBoardResponse,
   type ApplicationListQuery,
   type ApplicationListResponse,
   type CreateApplication,
+  type StatusTimelineResponse,
   type UpdateApplication,
 } from "@rolecoast/contracts";
 import { ApiClientError } from "./errors";
@@ -14,7 +18,9 @@ export interface ApiClient {
   listApplications(
     query: ApplicationListQuery,
   ): Promise<ApplicationListResponse>;
+  listBoardApplications(): Promise<ApplicationBoardResponse>;
   getApplication(id: string): Promise<Application | null>;
+  getApplicationTimeline(id: string): Promise<StatusTimelineResponse>;
   createApplication(input: CreateApplication): Promise<Application>;
   updateApplication(
     id: string,
@@ -53,6 +59,22 @@ export function createApiClient(token: string, baseUrl: string): ApiClient {
         }
         throw error;
       }
+    },
+
+    listBoardApplications() {
+      return apiRequest({
+        token,
+        path: "/applications/board",
+        schema: applicationBoardResponseSchema,
+      });
+    },
+
+    getApplicationTimeline(id) {
+      return apiRequest({
+        token,
+        path: `/applications/${id}/timeline`,
+        schema: statusTimelineResponseSchema,
+      });
     },
 
     createApplication(input) {

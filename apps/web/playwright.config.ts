@@ -14,6 +14,7 @@ delete webServerEnv.SUPABASE_SECRET_KEY;
 delete webServerEnv.SUPABASE_TEST_DB_URL;
 
 const port = process.env.PLAYWRIGHT_PORT ?? "3000";
+const apiPort = process.env.E2E_API_PORT ?? "3001";
 const baseURL = `http://localhost:${port}`;
 const apiServerEnvVars = { ...inheritedEnv, ...apiServerEnv(baseURL) };
 
@@ -36,7 +37,7 @@ export default defineConfig({
     {
       command: "npm run build -w @rolecoast/contracts && npm run dev -w api",
       cwd: "../..",
-      url: "http://localhost:3001/api/v1/health",
+      url: `http://localhost:${apiPort}/api/v1/health`,
       // Never reuse a dev server that may be using production env.
       reuseExistingServer: false,
       timeout: 120_000,
